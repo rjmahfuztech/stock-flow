@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StockFlow - Inventory &amp; Order Management</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="bg-gray-100 text-gray-800 font-sans antialiased">
+
+  <div class="min-h-screen flex">
+    <!-- Mobile Sidebar Overlay -->
+    <div
+      id="sidebar-overlay"
+      class="fixed inset-0 bg-black/40 z-20 hidden lg:hidden"
+    ></div>
+
+    <!-- Sidebar -->
+    <aside
+      id="sidebar"
+      class="fixed inset-y-0 left-0 z-30 w-64 bg-white border-r border-gray-200 flex flex-col transform -translate-x-full transition-transform duration-200 lg:translate-x-0 lg:static"
+    >
+      <!-- Brand -->
+      <div class="h-16 px-5 flex items-center justify-between border-b border-gray-200">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center">
+            <i data-lucide="boxes" class="w-5 h-5"></i>
+          </div>
+          <span class="text-lg font-bold text-gray-900">StockFlow</span>
+        </div>
+
+        <!-- Close button (mobile only) -->
+        <button
+          id="close-sidebar-btn"
+          class="p-1.5 rounded-md text-gray-500 hover:bg-gray-100 lg:hidden"
+          aria-label="Close menu"
+        >
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="flex-1 p-4 space-y-1">
+        <button
+          data-view="dashboard"
+          class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-left transition-colors"
+        >
+          <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+          <span>Dashboard</span>
+        </button>
+
+        <button
+          data-view="products"
+          class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-left transition-colors"
+        >
+          <i data-lucide="package" class="w-5 h-5"></i>
+          <span>Products</span>
+        </button>
+
+        <button
+          data-view="inventory"
+          class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-left transition-colors"
+        >
+          <i data-lucide="warehouse" class="w-5 h-5"></i>
+          <span>Inventory</span>
+        </button>
+
+        <button
+          data-view="orders"
+          class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-left transition-colors"
+        >
+          <i data-lucide="shopping-cart" class="w-5 h-5"></i>
+          <span>Orders</span>
+        </button>
+
+        <button
+          data-view="activity"
+          class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-left transition-colors"
+        >
+          <i data-lucide="history" class="w-5 h-5"></i>
+          <span>Activity Log</span>
+        </button>
+      </nav>
+
+      <!-- Sidebar Footer -->
+      <div class="p-4 border-t border-gray-200 text-xs text-gray-500">
+        StockFlow Admin v1.0
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Header -->
+      <header class="h-16 bg-white border-b border-gray-200 px-4 sm:px-6 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <!-- Mobile Menu Button -->
+          <button
+            id="open-sidebar-btn"
+            class="p-2 rounded-md text-gray-600 hover:bg-gray-100 lg:hidden"
+            aria-label="Open menu"
+          >
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+
+          <h1 id="page-title" class="text-xl font-semibold text-gray-900">
+            Dashboard
+          </h1>
+        </div>
+
+        <!-- Header Right Actions (populated in later steps) -->
+        <div id="header-actions" class="flex items-center gap-2"></div>
+      </header>
+
+      <!-- Page Content -->
+      <main id="app-content" class="flex-1 p-4 sm:p-6 overflow-y-auto">
+        <!-- Views will be rendered here by JavaScript -->
+      </main>
+    </div>
+  </div>
+
+  <!-- App Entry Point -->
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
