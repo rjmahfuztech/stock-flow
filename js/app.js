@@ -6,6 +6,7 @@ import {
   getOrders,
   getActivityLog,
 } from "./storage.js";
+import { showToast, showConfirm } from "./utils.js";
 
 const PAGE_TITLES = {
   dashboard: "Dashboard",
@@ -92,8 +93,16 @@ function initApp() {
   sidebarOverlay.addEventListener("click", closeSidebar);
 
   resetDemoBtn.addEventListener("click", () => {
-    resetDemoData();
-    renderView(currentView);
+    showConfirm(
+      "Reset Demo Data",
+      "This will replace all current products, orders, and logs with the initial sample data. Continue?",
+      () => {
+        resetDemoData();
+        renderView(currentView);
+        showToast("Demo data restored successfully.", "success");
+      },
+      "Reset Data"
+    );
   });
 
   navButtons.forEach((btn) => {

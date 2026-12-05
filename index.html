@@ -140,6 +140,49 @@
       </div>
     </div>
 
+    <!-- Toast Notification Container -->
+    <div
+      id="toast-container"
+      class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"
+    ></div>
+
+    <!-- Reusable Confirmation Modal -->
+    <div
+      id="confirm-modal"
+      class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4"
+    >
+      <div class="bg-white rounded-lg border border-gray-200 shadow-lg max-w-md w-full p-6">
+        <div class="flex items-start gap-3">
+          <div class="w-10 h-10 rounded-full bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+            <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+          </div>
+          <div class="flex-1">
+            <h3 id="confirm-title" class="text-base font-semibold text-gray-900">
+              Confirm Action
+            </h3>
+            <p id="confirm-message" class="mt-1 text-sm text-gray-600">
+              Are you sure you want to continue?
+            </p>
+          </div>
+        </div>
+
+        <div class="mt-6 flex justify-end gap-2">
+          <button
+            id="confirm-cancel-btn"
+            class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
+          >
+            Cancel
+          </button>
+          <button
+            id="confirm-ok-btn"
+            class="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700"
+          >
+            Confirm
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- App Entry Point -->
     <script type="module" src="js/app.js"></script>
   </body>
