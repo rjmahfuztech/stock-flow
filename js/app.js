@@ -10,6 +10,7 @@ import { showToast, showConfirm } from "./utils.js";
 import { renderActivityView } from "./modules/activity.js";
 import { renderProductsView } from "./modules/products.js";
 import { renderInventoryView } from "./modules/inventory.js";
+import { renderOrdersView } from "./modules/orders.js";
 
 const PAGE_TITLES = {
   dashboard: "Dashboard",
@@ -70,6 +71,11 @@ function renderView(viewName) {
 
   if (viewName === "inventory") {
     renderInventoryView(appContent);
+    return;
+  }
+
+  if (viewName === "orders") {
+    renderOrdersView(appContent);
     return;
   }
 
