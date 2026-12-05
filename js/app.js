@@ -26,6 +26,24 @@ const pageTitle = document.getElementById("page-title");
 const appContent = document.getElementById("app-content");
 const navButtons = document.querySelectorAll(".nav-btn");
 const resetDemoBtn = document.getElementById("reset-demo-btn");
+const themeToggleBtn = document.getElementById("theme-toggle-btn");
+
+const THEME_STORAGE_KEY = "stockflow_theme";
+
+// Apply "light" or "dark" theme to <html> and update toggle icon
+function applyTheme(theme) {
+  const isDark = theme === "dark";
+  document.documentElement.classList.toggle("dark", isDark);
+
+  if (themeToggleBtn) {
+    themeToggleBtn.innerHTML = `<i data-lucide="${isDark ? "sun" : "moon"}" class="w-4 h-4"></i>`;
+    themeToggleBtn.title = isDark ? "Switch to light mode" : "Switch to dark mode";
+  }
+
+  if (window.lucide) {
+    window.lucide.createIcons();
+  }
+}
 
 // Open mobile sidebar
 function openSidebar() {
@@ -88,6 +106,19 @@ function renderView(viewName) {
 // Setup event listeners
 function initApp() {
   initStorage();
+
+  // Load saved theme preference
+  const savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || "light";
+  applyTheme(savedTheme);
+
+  if (themeToggleBtn) {
+    themeToggleBtn.addEventListener("click", () => {
+      const isCurrentlyDark = document.documentElement.classList.contains("dark");
+      const nextTheme = isCurrentlyDark ? "light" : "dark";
+      localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+      applyTheme(nextTheme);
+    });
+  }
 
   openSidebarBtn.addEventListener("click", openSidebar);
   closeSidebarBtn.addEventListener("click", closeSidebar);

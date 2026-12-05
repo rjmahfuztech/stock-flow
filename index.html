@@ -7,6 +7,11 @@
 
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: "class",
+      };
+    </script>
 
     <!-- Lucide Icons CDN -->
     <script src="https://unpkg.com/lucide@latest"></script>
@@ -122,6 +127,15 @@
 
           <!-- Header Right Actions -->
           <div id="header-actions" class="flex items-center gap-2">
+            <button
+              id="theme-toggle-btn"
+              class="inline-flex items-center justify-center p-2 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg border border-gray-200 transition-colors"
+              title="Toggle dark mode"
+              aria-label="Toggle dark mode"
+            >
+              <i id="theme-icon" data-lucide="moon" class="w-4 h-4"></i>
+            </button>
+
             <button
               id="reset-demo-btn"
               class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg border border-gray-200 transition-colors"
