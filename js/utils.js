@@ -66,7 +66,12 @@ export function showToast(message, type = "success") {
 }
 
 // Show a confirmation modal before destructive actions
-export function showConfirm(title, message, onConfirm, confirmText = "Confirm") {
+export function showConfirm(
+  title,
+  message,
+  onConfirm,
+  confirmText = "Confirm",
+) {
   const modal = document.getElementById("confirm-modal");
   const titleEl = document.getElementById("confirm-title");
   const messageEl = document.getElementById("confirm-message");

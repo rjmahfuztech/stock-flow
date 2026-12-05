@@ -7,6 +7,7 @@ import {
   getActivityLog,
 } from "./storage.js";
 import { showToast, showConfirm } from "./utils.js";
+import { renderActivityView } from "./modules/activity.js";
 
 const PAGE_TITLES = {
   dashboard: "Dashboard",
@@ -54,11 +55,16 @@ function updateActiveNav(viewName) {
   });
 }
 
-// Render the selected view (placeholder until each module is built)
+// Render the selected view
 function renderView(viewName) {
   currentView = viewName;
   pageTitle.textContent = PAGE_TITLES[viewName] || "Dashboard";
   updateActiveNav(viewName);
+
+  if (viewName === "activity") {
+    renderActivityView(appContent);
+    return;
+  }
 
   const productCount = getProducts().length;
   const orderCount = getOrders().length;
@@ -101,7 +107,7 @@ function initApp() {
         renderView(currentView);
         showToast("Demo data restored successfully.", "success");
       },
-      "Reset Data"
+      "Reset Data",
     );
   });
 
