@@ -20,12 +20,12 @@ let sortBy = "default";
 // Determine stock status badge based on stock and threshold
 function getStockStatusBadge(product) {
   if (product.stock === 0) {
-    return `<span class="px-2.5 py-0.5 text-xs font-medium rounded-full bg-red-50 text-red-700 border border-red-200">Out of Stock</span>`;
+    return `<span class="inline-block whitespace-nowrap px-2.5 py-0.5 text-xs font-medium rounded-full bg-red-50 text-red-700 border border-red-200">Out of Stock</span>`;
   }
   if (product.stock <= product.lowStockThreshold) {
-    return `<span class="px-2.5 py-0.5 text-xs font-medium rounded-full bg-amber-50 text-amber-700 border border-amber-200">Low Stock</span>`;
+    return `<span class="inline-block whitespace-nowrap px-2.5 py-0.5 text-xs font-medium rounded-full bg-amber-50 text-amber-700 border border-amber-200">Low Stock</span>`;
   }
-  return `<span class="px-2.5 py-0.5 text-xs font-medium rounded-full bg-green-50 text-green-700 border border-green-200">In Stock</span>`;
+  return `<span class="inline-block whitespace-nowrap px-2.5 py-0.5 text-xs font-medium rounded-full bg-green-50 text-green-700 border border-green-200">In Stock</span>`;
 }
 
 // Apply search, category filter, and sorting
@@ -81,16 +81,16 @@ function renderProductsTable() {
 
   wrapper.innerHTML = `
     <div class="overflow-x-auto">
-      <table class="w-full text-left border-collapse">
+      <table class="w-full min-w-[720px] text-left border-collapse">
         <thead>
-          <tr class="border-b border-gray-200 bg-gray-50 text-xs font-semibold text-gray-600 uppercase">
-            <th class="py-3 px-4">Product</th>
-            <th class="py-3 px-4">SKU</th>
-            <th class="py-3 px-4">Category</th>
-            <th class="py-3 px-4">Price</th>
-            <th class="py-3 px-4">Stock</th>
-            <th class="py-3 px-4">Status</th>
-            <th class="py-3 px-4 text-right">Actions</th>
+          <tr class="border-b border-gray-200 bg-gray-50 text-xs font-semibold text-gray-600 uppercase whitespace-nowrap">
+            <th class="py-3 px-4 min-w-[160px]">Product</th>
+            <th class="py-3 px-4 min-w-[90px]">SKU</th>
+            <th class="py-3 px-4 min-w-[100px]">Category</th>
+            <th class="py-3 px-4 min-w-[85px]">Price</th>
+            <th class="py-3 px-4 min-w-[85px]">Stock</th>
+            <th class="py-3 px-4 min-w-[115px]">Status</th>
+            <th class="py-3 px-4 min-w-[90px] text-right">Actions</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-200 text-sm">
@@ -102,15 +102,15 @@ function renderProductsTable() {
                 <div class="font-medium text-gray-900">${product.name}</div>
                 <div class="text-xs text-gray-500">${product.id}</div>
               </td>
-              <td class="py-3 px-4 font-mono text-xs text-gray-700">${product.sku}</td>
-              <td class="py-3 px-4 text-gray-700">${product.category}</td>
-              <td class="py-3 px-4 font-medium text-gray-900">${formatCurrency(product.price)}</td>
-              <td class="py-3 px-4">
+              <td class="py-3 px-4 font-mono text-xs text-gray-700 whitespace-nowrap">${product.sku}</td>
+              <td class="py-3 px-4 text-gray-700 whitespace-nowrap">${product.category}</td>
+              <td class="py-3 px-4 font-medium text-gray-900 whitespace-nowrap">${formatCurrency(product.price)}</td>
+              <td class="py-3 px-4 whitespace-nowrap">
                 <div class="font-medium text-gray-900">${product.stock}</div>
                 <div class="text-xs text-gray-500">Min: ${product.lowStockThreshold}</div>
               </td>
-              <td class="py-3 px-4">${getStockStatusBadge(product)}</td>
-              <td class="py-3 px-4 text-right">
+              <td class="py-3 px-4 whitespace-nowrap">${getStockStatusBadge(product)}</td>
+              <td class="py-3 px-4 text-right whitespace-nowrap">
                 <div class="inline-flex items-center gap-1">
                   <button
                     class="edit-product-btn p-1.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-md"

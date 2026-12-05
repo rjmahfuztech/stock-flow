@@ -119,12 +119,12 @@ function updateThreshold(productId, newThreshold) {
 // Get status badge for stock level
 function getStatusBadge(product) {
   if (product.stock === 0) {
-    return `<span class="px-2.5 py-0.5 text-xs font-medium rounded-full bg-red-50 text-red-700 border border-red-200">Out of Stock</span>`;
+    return `<span class="inline-block whitespace-nowrap px-2.5 py-0.5 text-xs font-medium rounded-full bg-red-50 text-red-700 border border-red-200">Out of Stock</span>`;
   }
   if (product.stock <= product.lowStockThreshold) {
-    return `<span class="px-2.5 py-0.5 text-xs font-medium rounded-full bg-amber-50 text-amber-700 border border-amber-200">Low Stock</span>`;
+    return `<span class="inline-block whitespace-nowrap px-2.5 py-0.5 text-xs font-medium rounded-full bg-amber-50 text-amber-700 border border-amber-200">Low Stock</span>`;
   }
-  return `<span class="px-2.5 py-0.5 text-xs font-medium rounded-full bg-green-50 text-green-700 border border-green-200">In Stock</span>`;
+  return `<span class="inline-block whitespace-nowrap px-2.5 py-0.5 text-xs font-medium rounded-full bg-green-50 text-green-700 border border-green-200">In Stock</span>`;
 }
 
 // Open custom Stock Adjustment Modal (for larger +/- changes and reason)
@@ -246,14 +246,14 @@ export function renderInventoryView(container) {
               )
             : `
           <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
+            <table class="w-full min-w-[680px] text-left border-collapse">
               <thead>
-                <tr class="border-b border-gray-200 bg-gray-50 text-xs font-semibold text-gray-600 uppercase">
-                  <th class="py-3 px-4">Product</th>
-                  <th class="py-3 px-4">Current Stock</th>
-                  <th class="py-3 px-4">Status</th>
-                  <th class="py-3 px-4">Low-Stock Threshold</th>
-                  <th class="py-3 px-4 text-right">Quick Adjust</th>
+                <tr class="border-b border-gray-200 bg-gray-50 text-xs font-semibold text-gray-600 uppercase whitespace-nowrap">
+                  <th class="py-3 px-4 min-w-[160px]">Product</th>
+                  <th class="py-3 px-4 min-w-[90px]">Current Stock</th>
+                  <th class="py-3 px-4 min-w-[115px]">Status</th>
+                  <th class="py-3 px-4 min-w-[150px]">Low-Stock Threshold</th>
+                  <th class="py-3 px-4 min-w-[140px] text-right">Quick Adjust</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-gray-200 text-sm">
@@ -337,14 +337,14 @@ export function renderInventoryView(container) {
               )
             : `
           <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
+            <table class="w-full min-w-[640px] text-left border-collapse">
               <thead>
-                <tr class="border-b border-gray-200 bg-gray-50 text-xs font-semibold text-gray-600 uppercase">
-                  <th class="py-3 px-4">Product</th>
-                  <th class="py-3 px-4">Change</th>
-                  <th class="py-3 px-4">Stock Level</th>
-                  <th class="py-3 px-4">Reason</th>
-                  <th class="py-3 px-4">Date</th>
+                <tr class="border-b border-gray-200 bg-gray-50 text-xs font-semibold text-gray-600 uppercase whitespace-nowrap">
+                  <th class="py-3 px-4 min-w-[150px]">Product</th>
+                  <th class="py-3 px-4 min-w-[80px]">Change</th>
+                  <th class="py-3 px-4 min-w-[100px]">Stock Level</th>
+                  <th class="py-3 px-4 min-w-[150px]">Reason</th>
+                  <th class="py-3 px-4 min-w-[130px]">Date</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-gray-200 text-sm">

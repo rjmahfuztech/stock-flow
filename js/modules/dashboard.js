@@ -36,7 +36,7 @@ function getOrderStatusBadge(status) {
     Cancelled: "bg-red-50 text-red-700 border-red-200",
   };
   const cls = styles[status] || "bg-gray-100 text-gray-700 border-gray-200";
-  return `<span class="px-2.5 py-0.5 text-xs font-medium rounded-full border ${cls}">${status}</span>`;
+  return `<span class="inline-block whitespace-nowrap px-2.5 py-0.5 text-xs font-medium rounded-full border ${cls}">${status}</span>`;
 }
 
 // Render the Dashboard view
@@ -142,7 +142,7 @@ export function renderDashboardView(container) {
                               ${product.sku} &middot; Min: ${product.lowStockThreshold}
                             </div>
                           </div>
-                          <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full border ${
+                          <span class="inline-block whitespace-nowrap px-2.5 py-0.5 text-xs font-semibold rounded-full border ${
                             isOut
                               ? "bg-red-50 text-red-700 border-red-200"
                               : "bg-amber-50 text-amber-700 border-amber-200"
@@ -213,15 +213,15 @@ export function renderDashboardView(container) {
               )
             : `
           <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
+            <table class="w-full min-w-[640px] text-left border-collapse">
               <thead>
-                <tr class="border-b border-gray-200 bg-gray-50 text-xs font-semibold text-gray-600 uppercase">
-                  <th class="py-3 px-4">Order ID</th>
-                  <th class="py-3 px-4">Customer</th>
-                  <th class="py-3 px-4">Items</th>
-                  <th class="py-3 px-4">Total</th>
-                  <th class="py-3 px-4">Status</th>
-                  <th class="py-3 px-4">Date</th>
+                <tr class="border-b border-gray-200 bg-gray-50 text-xs font-semibold text-gray-600 uppercase whitespace-nowrap">
+                  <th class="py-3 px-4 min-w-[115px]">Order ID</th>
+                  <th class="py-3 px-4 min-w-[130px]">Customer</th>
+                  <th class="py-3 px-4 min-w-[80px]">Items</th>
+                  <th class="py-3 px-4 min-w-[85px]">Total</th>
+                  <th class="py-3 px-4 min-w-[110px]">Status</th>
+                  <th class="py-3 px-4 min-w-[135px]">Date</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-gray-200 text-sm">
