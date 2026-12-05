@@ -8,6 +8,7 @@ import {
 } from "./storage.js";
 import { showToast, showConfirm } from "./utils.js";
 import { renderActivityView } from "./modules/activity.js";
+import { renderProductsView } from "./modules/products.js";
 
 const PAGE_TITLES = {
   dashboard: "Dashboard",
@@ -60,6 +61,11 @@ function renderView(viewName) {
   currentView = viewName;
   pageTitle.textContent = PAGE_TITLES[viewName] || "Dashboard";
   updateActiveNav(viewName);
+
+  if (viewName === "products") {
+    renderProductsView(appContent);
+    return;
+  }
 
   if (viewName === "activity") {
     renderActivityView(appContent);
