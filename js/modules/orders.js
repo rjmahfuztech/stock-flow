@@ -1,16 +1,19 @@
-// Order Management module (Step 8: Orders List, Create Order & Stock Deduction)
+// Order Management module: Create, View Details, Search/Filter, Status & Cancel
 import { getOrders, saveOrders, getProducts, saveProducts } from "../storage.js";
 import {
   formatCurrency,
   formatDate,
   generateId,
   renderEmptyState,
+  showConfirm,
   showToast,
 } from "../utils.js";
 import { logActivity } from "./activity.js";
 import { recordStockHistory } from "./inventory.js";
 
 let currentContainer = null;
+let orderSearchTerm = "";
+let orderStatusFilter = "All";
 
 // Return badge styles based on order status
 function getOrderStatusBadge(status) {
@@ -238,10 +241,306 @@ function openCreateOrderModal() {
   };
 }
 
+// Update an order's status while enforcing business rules
+function updateOrderStatus(orderId, newStatus) {
+  const orders = getOrders();
+  const order = orders.find((o) => o.id === orderId);
+  if (!order) return;
+
+  if (order.status === newStatus) return;
+
+  if (order.status === "Cancelled") {
+    showToast("A cancelled order cannot be updated.", "error");
+    renderOrdersTable();
+    return;
+  }
+
+  // Business rule: a completed order cannot be moved back to Pending (or Processing)
+  if (order.status === "Completed" && newStatus !== "Completed") {
+    showToast("A completed order cannot be moved back to Pending or Processing.", "error");
+    renderOrdersTable();
+    return;
+  }
+
+  const oldStatus = order.status;
+  order.status = newStatus;
+  saveOrders(orders);
+
+  logActivity(
+    "Order",
+    `Order ${order.id} status changed from ${oldStatus} to ${newStatus}`
+  );
+  showToast(`Order ${order.id} marked as ${newStatus}.`, "success");
+  renderOrdersTable();
+}
+
+// Cancel an order and restore its product stock (only once)
+function cancelOrder(orderId) {
+  const orders = getOrders();
+  const order = orders.find((o) => o.id === orderId);
+  if (!order) return;
+
+  // Business rule: prevent double stock restoration
+  if (order.status === "Cancelled") {
+    showToast("This order is already cancelled.", "error");
+    return;
+  }
+
+  showConfirm(
+    "Cancel Order",
+    `Cancel order ${order.id} for "${order.customerName}"? Product stock will be restored.`,
+    () => {
+      // Re-read fresh data before modifying stock
+      const freshOrders = getOrders();
+      const targetOrder = freshOrders.find((o) => o.id === orderId);
+      if (!targetOrder || targetOrder.status === "Cancelled") {
+        showToast("This order is already cancelled.", "error");
+        return;
+      }
+
+      const freshProducts = getProducts();
+      for (const item of targetOrder.items) {
+        const product = freshProducts.find((p) => p.id === item.productId);
+        if (product) {
+          const previousStock = product.stock;
+          const newStock = previousStock + item.quantity;
+          product.stock = newStock;
+
+          recordStockHistory(
+            product.id,
+            product.name,
+            item.quantity,
+            previousStock,
+            newStock,
+            `Order ${targetOrder.id} cancelled (stock restored)`
+          );
+        }
+      }
+
+      targetOrder.status = "Cancelled";
+      saveProducts(freshProducts);
+      saveOrders(freshOrders);
+
+      logActivity(
+        "Order",
+        `Order ${targetOrder.id} cancelled and stock restored`
+      );
+      showToast(`Order ${targetOrder.id} cancelled and stock restored.`, "success");
+      renderOrdersTable();
+    },
+    "Cancel Order"
+  );
+}
+
+// Open Order Details Modal
+function openOrderDetailsModal(order) {
+  const modal = document.getElementById("order-details-modal");
+  const body = document.getElementById("order-details-body");
+
+  body.innerHTML = `
+    <div class="grid grid-cols-2 gap-3 text-sm bg-gray-50 p-3 rounded-lg border border-gray-200">
+      <div>
+        <span class="text-xs text-gray-500 block">Order ID</span>
+        <span class="font-mono font-semibold text-gray-900">${order.id}</span>
+      </div>
+      <div>
+        <span class="text-xs text-gray-500 block">Status</span>
+        <div class="mt-0.5">${getOrderStatusBadge(order.status)}</div>
+      </div>
+      <div>
+        <span class="text-xs text-gray-500 block">Customer</span>
+        <span class="font-medium text-gray-900">${order.customerName}</span>
+      </div>
+      <div>
+        <span class="text-xs text-gray-500 block">Order Date</span>
+        <span class="text-gray-700">${formatDate(order.createdAt)}</span>
+      </div>
+    </div>
+
+    <div class="mt-4">
+      <h4 class="text-xs font-semibold text-gray-500 uppercase mb-2">Line Items</h4>
+      <div class="border border-gray-200 rounded-lg overflow-hidden">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-gray-50 border-b border-gray-200 text-xs text-gray-600 uppercase">
+            <tr>
+              <th class="py-2 px-3">Product</th>
+              <th class="py-2 px-3 text-right">Qty</th>
+              <th class="py-2 px-3 text-right">Price</th>
+              <th class="py-2 px-3 text-right">Subtotal</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-200">
+            ${order.items
+              .map(
+                (item) => `
+              <tr>
+                <td class="py-2 px-3 font-medium text-gray-900">${item.productName}</td>
+                <td class="py-2 px-3 text-right text-gray-700">${item.quantity}</td>
+                <td class="py-2 px-3 text-right text-gray-700">${formatCurrency(item.price)}</td>
+                <td class="py-2 px-3 text-right font-medium text-gray-900">
+                  ${formatCurrency(item.price * item.quantity)}
+                </td>
+              </tr>
+            `
+              )
+              .join("")}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="mt-4 pt-3 border-t border-gray-200 flex items-center justify-between">
+      <span class="text-sm font-medium text-gray-600">Total Amount</span>
+      <span class="text-lg font-bold text-gray-900">${formatCurrency(order.total)}</span>
+    </div>
+  `;
+
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
+
+  const closeModal = () => {
+    modal.classList.add("hidden");
+    modal.classList.remove("flex");
+  };
+
+  document.getElementById("close-details-modal-btn").onclick = closeModal;
+  document.getElementById("done-details-modal-btn").onclick = closeModal;
+}
+
+// Render only the orders table (keeps search input focused while typing)
+function renderOrdersTable() {
+  const wrapper = document.getElementById("orders-table-wrapper");
+  const countEl = document.getElementById("orders-count");
+  if (!wrapper) return;
+
+  const allOrders = getOrders();
+  const query = orderSearchTerm.trim().toLowerCase();
+
+  const filtered = allOrders.filter((order) => {
+    const matchesSearch =
+      order.id.toLowerCase().includes(query) ||
+      order.customerName.toLowerCase().includes(query);
+    const matchesStatus =
+      orderStatusFilter === "All" || order.status === orderStatusFilter;
+    return matchesSearch && matchesStatus;
+  });
+
+  if (countEl) {
+    countEl.textContent = `Showing ${filtered.length} of ${allOrders.length} orders`;
+  }
+
+  if (filtered.length === 0) {
+    wrapper.innerHTML = renderEmptyState(
+      "shopping-cart",
+      "No matching orders",
+      "Try a different search term or status filter."
+    );
+    if (window.lucide) window.lucide.createIcons();
+    return;
+  }
+
+  wrapper.innerHTML = `
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="border-b border-gray-200 bg-gray-50 text-xs font-semibold text-gray-600 uppercase">
+            <th class="py-3 px-4">Order ID</th>
+            <th class="py-3 px-4">Customer</th>
+            <th class="py-3 px-4">Items</th>
+            <th class="py-3 px-4">Total</th>
+            <th class="py-3 px-4">Status</th>
+            <th class="py-3 px-4">Date</th>
+            <th class="py-3 px-4 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-200 text-sm">
+          ${filtered
+            .map((order) => {
+              const totalQty = order.items.reduce((sum, item) => sum + item.quantity, 0);
+              const isCompleted = order.status === "Completed";
+              const isCancelled = order.status === "Cancelled";
+
+              return `
+                <tr class="hover:bg-gray-50">
+                  <td class="py-3 px-4 font-mono text-xs font-semibold text-gray-900">${order.id}</td>
+                  <td class="py-3 px-4 font-medium text-gray-900">${order.customerName}</td>
+                  <td class="py-3 px-4 text-gray-600">${totalQty} item(s)</td>
+                  <td class="py-3 px-4 font-semibold text-gray-900">${formatCurrency(order.total)}</td>
+                  <td class="py-3 px-4">
+                    ${
+                      isCancelled
+                        ? getOrderStatusBadge("Cancelled")
+                        : `
+                      <select
+                        data-id="${order.id}"
+                        class="order-status-select px-2 py-1 text-xs font-medium bg-white border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      >
+                        <option value="Pending" ${order.status === "Pending" ? "selected" : ""} ${isCompleted ? "disabled" : ""}>Pending</option>
+                        <option value="Processing" ${order.status === "Processing" ? "selected" : ""} ${isCompleted ? "disabled" : ""}>Processing</option>
+                        <option value="Completed" ${order.status === "Completed" ? "selected" : ""}>Completed</option>
+                      </select>
+                    `
+                    }
+                  </td>
+                  <td class="py-3 px-4 text-xs text-gray-500">${formatDate(order.createdAt)}</td>
+                  <td class="py-3 px-4 text-right">
+                    <div class="inline-flex items-center gap-1.5">
+                      <button
+                        data-id="${order.id}"
+                        class="view-order-btn p-1.5 text-gray-600 hover:text-blue-600 hover:bg-blue-50 rounded-md"
+                        title="View details"
+                      >
+                        <i data-lucide="eye" class="w-4 h-4"></i>
+                      </button>
+                      <button
+                        data-id="${order.id}"
+                        class="cancel-order-btn px-2.5 py-1 text-xs font-medium rounded-md border ${
+                          isCancelled
+                            ? "text-gray-400 border-gray-200 bg-gray-50 cursor-not-allowed"
+                            : "text-red-600 border-red-200 bg-red-50 hover:bg-red-100"
+                        }"
+                        ${isCancelled ? "disabled" : ""}
+                      >
+                        ${isCancelled ? "Cancelled" : "Cancel"}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              `;
+            })
+            .join("")}
+        </tbody>
+      </table>
+    </div>
+  `;
+
+  wrapper.querySelectorAll(".order-status-select").forEach((select) => {
+    select.addEventListener("change", (e) => {
+      updateOrderStatus(select.dataset.id, e.target.value);
+    });
+  });
+
+  wrapper.querySelectorAll(".view-order-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const order = allOrders.find((o) => o.id === btn.dataset.id);
+      if (order) openOrderDetailsModal(order);
+    });
+  });
+
+  wrapper.querySelectorAll(".cancel-order-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      cancelOrder(btn.dataset.id);
+    });
+  });
+
+  if (window.lucide) {
+    window.lucide.createIcons();
+  }
+}
+
 // Render the Orders view
 export function renderOrdersView(container) {
   currentContainer = container;
-  const orders = getOrders();
 
   container.innerHTML = `
     <div class="bg-white border border-gray-200 rounded-lg">
@@ -249,7 +548,7 @@ export function renderOrdersView(container) {
       <div class="p-4 sm:p-5 border-b border-gray-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h2 class="text-base font-semibold text-gray-900">Orders</h2>
-          <p class="text-sm text-gray-500">Total ${orders.length} customer orders</p>
+          <p id="orders-count" class="text-sm text-gray-500"></p>
         </div>
 
         <button
@@ -261,48 +560,64 @@ export function renderOrdersView(container) {
         </button>
       </div>
 
-      <!-- Orders Table -->
-      ${
-        orders.length === 0
-          ? renderEmptyState(
-              "shopping-cart",
-              "No orders yet",
-              "Create your first customer order to start tracking sales and stock."
-            )
-          : `
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse">
-            <thead>
-              <tr class="border-b border-gray-200 bg-gray-50 text-xs font-semibold text-gray-600 uppercase">
-                <th class="py-3 px-4">Order ID</th>
-                <th class="py-3 px-4">Customer</th>
-                <th class="py-3 px-4">Items</th>
-                <th class="py-3 px-4">Total</th>
-                <th class="py-3 px-4">Status</th>
-                <th class="py-3 px-4">Date</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-gray-200 text-sm">
-              ${orders
-                .map((order) => {
-                  const totalQty = order.items.reduce((sum, item) => sum + item.quantity, 0);
-                  return `
-                    <tr class="hover:bg-gray-50">
-                      <td class="py-3 px-4 font-mono text-xs font-semibold text-gray-900">${order.id}</td>
-                      <td class="py-3 px-4 font-medium text-gray-900">${order.customerName}</td>
-                      <td class="py-3 px-4 text-gray-600">${totalQty} item(s)</td>
-                      <td class="py-3 px-4 font-semibold text-gray-900">${formatCurrency(order.total)}</td>
-                      <td class="py-3 px-4">${getOrderStatusBadge(order.status)}</td>
-                      <td class="py-3 px-4 text-xs text-gray-500">${formatDate(order.createdAt)}</td>
-                    </tr>
-                  `;
-                })
-                .join("")}
-            </tbody>
-          </table>
+      <!-- Search & Status Filter -->
+      <div class="p-4 sm:px-5 border-b border-gray-200 bg-gray-50/50 grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="relative">
+          <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input
+            id="order-search-input"
+            type="text"
+            value="${orderSearchTerm}"
+            placeholder="Search by Order ID or Customer..."
+            class="w-full pl-9 pr-3 py-2 text-sm bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
         </div>
-      `
-      }
+
+        <select
+          id="order-status-filter"
+          class="px-3 py-2 text-sm bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+        >
+          <option value="All" ${orderStatusFilter === "All" ? "selected" : ""}>All Statuses</option>
+          <option value="Pending" ${orderStatusFilter === "Pending" ? "selected" : ""}>Pending</option>
+          <option value="Processing" ${orderStatusFilter === "Processing" ? "selected" : ""}>Processing</option>
+          <option value="Completed" ${orderStatusFilter === "Completed" ? "selected" : ""}>Completed</option>
+          <option value="Cancelled" ${orderStatusFilter === "Cancelled" ? "selected" : ""}>Cancelled</option>
+        </select>
+      </div>
+
+      <!-- Orders Table Container -->
+      <div id="orders-table-wrapper"></div>
+    </div>
+
+    <!-- Order Details Modal -->
+    <div
+      id="order-details-modal"
+      class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4"
+    >
+      <div class="bg-white rounded-lg border border-gray-200 shadow-lg max-w-lg w-full p-6">
+        <div class="flex items-center justify-between pb-3 border-b border-gray-200">
+          <h3 class="text-base font-semibold text-gray-900">Order Details</h3>
+          <button
+            id="close-details-modal-btn"
+            type="button"
+            class="p-1 text-gray-400 hover:text-gray-600 rounded-md"
+          >
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <div id="order-details-body" class="mt-4"></div>
+
+        <div class="mt-5 flex justify-end">
+          <button
+            id="done-details-modal-btn"
+            type="button"
+            class="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg"
+          >
+            Close
+          </button>
+        </div>
+      </div>
     </div>
 
     <!-- Create Order Modal -->
@@ -398,7 +713,19 @@ export function renderOrdersView(container) {
     .getElementById("open-create-order-btn")
     .addEventListener("click", openCreateOrderModal);
 
-  if (window.lucide) {
-    window.lucide.createIcons();
-  }
+  document
+    .getElementById("order-search-input")
+    .addEventListener("input", (e) => {
+      orderSearchTerm = e.target.value;
+      renderOrdersTable();
+    });
+
+  document
+    .getElementById("order-status-filter")
+    .addEventListener("change", (e) => {
+      orderStatusFilter = e.target.value;
+      renderOrdersTable();
+    });
+
+  renderOrdersTable();
 }
