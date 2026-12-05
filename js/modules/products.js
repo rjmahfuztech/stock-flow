@@ -522,7 +522,6 @@ export function renderProductsView(container) {
     });
 
   document.getElementById("add-product-btn").addEventListener("click", () => {
-    showToast("Add Product form will be built in Step 6.", "info");
     openProductModal(null);
   });
 
