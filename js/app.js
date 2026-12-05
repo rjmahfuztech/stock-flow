@@ -1,12 +1,7 @@
 // Main application entry point: handles navigation, storage init, and responsive sidebar
-import {
-  initStorage,
-  resetDemoData,
-  getProducts,
-  getOrders,
-  getActivityLog,
-} from "./storage.js";
+import { initStorage, resetDemoData } from "./storage.js";
 import { showToast, showConfirm } from "./utils.js";
+import { renderDashboardView } from "./modules/dashboard.js";
 import { renderActivityView } from "./modules/activity.js";
 import { renderProductsView } from "./modules/products.js";
 import { renderInventoryView } from "./modules/inventory.js";
@@ -64,6 +59,11 @@ function renderView(viewName) {
   pageTitle.textContent = PAGE_TITLES[viewName] || "Dashboard";
   updateActiveNav(viewName);
 
+  if (viewName === "dashboard") {
+    renderDashboardView(appContent);
+    return;
+  }
+
   if (viewName === "products") {
     renderProductsView(appContent);
     return;
@@ -82,29 +82,6 @@ function renderView(viewName) {
   if (viewName === "activity") {
     renderActivityView(appContent);
     return;
-  }
-
-  const productCount = getProducts().length;
-  const orderCount = getOrders().length;
-  const logCount = getActivityLog().length;
-
-  appContent.innerHTML = `
-    <div class="bg-white border border-gray-200 rounded-lg p-6">
-      <h2 class="text-lg font-semibold text-gray-800 mb-2">${PAGE_TITLES[viewName]}</h2>
-      <p class="text-sm text-gray-600 mb-4">
-        LocalStorage is initialized! Current stored records:
-      </p>
-      <div class="flex flex-wrap gap-3 text-sm">
-        <span class="px-3 py-1 bg-blue-50 text-blue-700 rounded-md font-medium">Products: ${productCount}</span>
-        <span class="px-3 py-1 bg-green-50 text-green-700 rounded-md font-medium">Orders: ${orderCount}</span>
-        <span class="px-3 py-1 bg-gray-100 text-gray-700 rounded-md font-medium">Activity Logs: ${logCount}</span>
-      </div>
-    </div>
-  `;
-
-  // Refresh Lucide icons after updating HTML
-  if (window.lucide) {
-    window.lucide.createIcons();
   }
 }
 
