@@ -1,6 +1,16 @@
-// Product Management module (Step 5: View, Search, Filter, Sort)
-import { getProducts } from "../storage.js";
-import { formatCurrency, renderEmptyState, showToast } from "../utils.js";
+// Product Management module (View, Search, Filter, Sort, Add, Edit, Delete)
+import { getProducts, saveProducts } from "../storage.js";
+import {
+  formatCurrency,
+  generateId,
+  renderEmptyState,
+  showConfirm,
+  showToast,
+} from "../utils.js";
+import { logActivity } from "./activity.js";
+
+// Keep reference to main container for full re-renders after Add/Edit/Delete
+let currentContainer = null;
 
 // Current filter and sort state
 let searchTerm = "";
@@ -127,22 +137,176 @@ function renderProductsTable() {
     </div>
   `;
 
-  // Placeholder click handlers until Step 6 adds Add/Edit/Delete modals
-  wrapper
-    .querySelectorAll(".edit-product-btn, .delete-product-btn")
-    .forEach((btn) => {
-      btn.addEventListener("click", () => {
-        showToast("Add, Edit, and Delete will be added in Step 6.", "info");
-      });
+  // Wire up Edit and Delete buttons for each row
+  wrapper.querySelectorAll(".edit-product-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const product = allProducts.find((p) => p.id === btn.dataset.id);
+      if (product) openProductModal(product);
     });
+  });
+
+  wrapper.querySelectorAll(".delete-product-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      handleDeleteProduct(btn.dataset.id);
+    });
+  });
 
   if (window.lucide) {
     window.lucide.createIcons();
   }
 }
 
+// Validate product form fields and return an error message (or null if valid)
+function validateProductInput(data, editingId = null) {
+  if (!data.name) return "Product name is required.";
+  if (!data.sku) return "SKU is required.";
+  if (!data.category) return "Category is required.";
+
+  if (isNaN(data.price) || data.price <= 0) {
+    return "Price must be a number greater than 0.";
+  }
+  if (isNaN(data.stock) || data.stock < 0 || !Number.isInteger(data.stock)) {
+    return "Stock quantity must be a whole number (0 or more).";
+  }
+  if (
+    isNaN(data.lowStockThreshold) ||
+    data.lowStockThreshold < 0 ||
+    !Number.isInteger(data.lowStockThreshold)
+  ) {
+    return "Low-stock threshold must be a whole number (0 or more).";
+  }
+
+  // Check SKU uniqueness (ignore the current product when editing)
+  const products = getProducts();
+  const duplicateSku = products.find(
+    (p) => p.sku.toLowerCase() === data.sku.toLowerCase() && p.id !== editingId,
+  );
+  if (duplicateSku) {
+    return `SKU "${data.sku}" is already used by "${duplicateSku.name}".`;
+  }
+
+  return null;
+}
+
+// Open Add/Edit Product Modal
+function openProductModal(productToEdit = null) {
+  const modal = document.getElementById("product-modal");
+  const titleEl = document.getElementById("product-modal-title");
+  const form = document.getElementById("product-form");
+  const errorEl = document.getElementById("product-form-error");
+
+  const isEditing = Boolean(productToEdit);
+  titleEl.textContent = isEditing ? "Edit Product" : "Add New Product";
+  errorEl.classList.add("hidden");
+  errorEl.textContent = "";
+
+  // Fill form values (empty for Add, existing values for Edit)
+  form.elements["name"].value = isEditing ? productToEdit.name : "";
+  form.elements["sku"].value = isEditing ? productToEdit.sku : "";
+  form.elements["category"].value = isEditing ? productToEdit.category : "";
+  form.elements["price"].value = isEditing ? productToEdit.price : "";
+  form.elements["stock"].value = isEditing ? productToEdit.stock : 0;
+  form.elements["lowStockThreshold"].value = isEditing
+    ? productToEdit.lowStockThreshold
+    : 5;
+
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
+
+  function closeModal() {
+    modal.classList.add("hidden");
+    modal.classList.remove("flex");
+  }
+
+  document.getElementById("close-product-modal-btn").onclick = closeModal;
+  document.getElementById("cancel-product-modal-btn").onclick = closeModal;
+
+  form.onsubmit = (e) => {
+    e.preventDefault();
+
+    const formData = {
+      name: form.elements["name"].value.trim(),
+      sku: form.elements["sku"].value.trim().toUpperCase(),
+      category: form.elements["category"].value.trim(),
+      price: Number(form.elements["price"].value),
+      stock: Number(form.elements["stock"].value),
+      lowStockThreshold: Number(form.elements["lowStockThreshold"].value),
+    };
+
+    const errorMessage = validateProductInput(
+      formData,
+      isEditing ? productToEdit.id : null,
+    );
+
+    if (errorMessage) {
+      errorEl.textContent = errorMessage;
+      errorEl.classList.remove("hidden");
+      return;
+    }
+
+    const products = getProducts();
+
+    if (isEditing) {
+      const updatedProducts = products.map((p) =>
+        p.id === productToEdit.id ? { ...p, ...formData } : p,
+      );
+      saveProducts(updatedProducts);
+      logActivity(
+        "Product",
+        `Updated product "${formData.name}" (${formData.sku})`,
+      );
+      showToast("Product updated successfully.", "success");
+    } else {
+      const newProduct = {
+        id: generateId("PRD"),
+        ...formData,
+        createdAt: new Date().toISOString(),
+      };
+      products.unshift(newProduct);
+      saveProducts(products);
+      logActivity(
+        "Product",
+        `Added new product "${formData.name}" (${formData.sku})`,
+      );
+      showToast("Product added successfully.", "success");
+    }
+
+    closeModal();
+    if (currentContainer) {
+      renderProductsView(currentContainer);
+    }
+  };
+}
+
+// Delete a product after user confirmation
+function handleDeleteProduct(productId) {
+  const products = getProducts();
+  const target = products.find((p) => p.id === productId);
+  if (!target) return;
+
+  showConfirm(
+    "Delete Product",
+    `Are you sure you want to delete "${target.name}" (${target.sku})? This action cannot be undone.`,
+    () => {
+      const remaining = products.filter((p) => p.id !== productId);
+      saveProducts(remaining);
+      logActivity(
+        "Product",
+        `Deleted product "${target.name}" (${target.sku})`,
+      );
+      showToast("Product deleted.", "success");
+
+      if (currentContainer) {
+        renderProductsView(currentContainer);
+      }
+    },
+    "Delete",
+  );
+}
+
 // Render the full Products view
 export function renderProductsView(container) {
+  currentContainer = container;
   const products = getProducts();
 
   // Build unique sorted category list from existing products
@@ -213,6 +377,126 @@ export function renderProductsView(container) {
       <!-- Table Container -->
       <div id="products-table-wrapper"></div>
     </div>
+
+    <!-- Add / Edit Product Modal -->
+    <div
+      id="product-modal"
+      class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4"
+    >
+      <div class="bg-white rounded-lg border border-gray-200 shadow-lg max-w-lg w-full p-6">
+        <div class="flex items-center justify-between pb-3 border-b border-gray-200">
+          <h3 id="product-modal-title" class="text-base font-semibold text-gray-900">
+            Add New Product
+          </h3>
+          <button
+            id="close-product-modal-btn"
+            type="button"
+            class="p-1 text-gray-400 hover:text-gray-600 rounded-md"
+          >
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <form id="product-form" class="mt-4 space-y-4">
+          <!-- Validation Error Box -->
+          <div
+            id="product-form-error"
+            class="hidden p-3 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg"
+          ></div>
+
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Product Name</label>
+            <input
+              name="name"
+              type="text"
+              placeholder="e.g. Wireless Keyboard"
+              class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">SKU</label>
+              <input
+                name="sku"
+                type="text"
+                placeholder="e.g. WK-007"
+                class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg uppercase focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Category</label>
+              <input
+                name="category"
+                type="text"
+                list="category-suggestions"
+                placeholder="e.g. Electronics"
+                class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+              <datalist id="category-suggestions">
+                ${categories
+                  .filter((c) => c !== "All")
+                  .map((c) => `<option value="${c}"></option>`)
+                  .join("")}
+              </datalist>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Price ($)</label>
+              <input
+                name="price"
+                type="number"
+                step="0.01"
+                min="0.01"
+                placeholder="0.00"
+                class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Stock Qty</label>
+              <input
+                name="stock"
+                type="number"
+                min="0"
+                step="1"
+                class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Low-Stock Min</label>
+              <input
+                name="lowStockThreshold"
+                type="number"
+                min="0"
+                step="1"
+                class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+          </div>
+
+          <div class="pt-2 flex justify-end gap-2">
+            <button
+              id="cancel-product-modal-btn"
+              type="button"
+              class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700"
+            >
+              Save Product
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
   `;
 
   // Wire up controls
@@ -239,6 +523,7 @@ export function renderProductsView(container) {
 
   document.getElementById("add-product-btn").addEventListener("click", () => {
     showToast("Add Product form will be built in Step 6.", "info");
+    openProductModal(null);
   });
 
   // Render initial table
